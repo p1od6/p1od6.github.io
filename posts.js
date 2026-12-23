@@ -1,5 +1,13 @@
 const posts = [
   {
+    "id": "1d7b9412-bb0a-49f5-a1ea-1c892b11bc80",
+    "title": "测试",
+    "date": "2026-12-23",
+    "tag": "测试",
+    "summary": "测试",
+    "body": "测试\n![图片](images/999db6a0-3890-4ab7-88d8-0db014d78798.jpg)\n"
+  },
+  {
     "id": "hello",
     "title": "你好，世界！从一句欢迎语开始",
     "date": "2026-12-23",
