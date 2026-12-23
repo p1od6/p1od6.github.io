@@ -1,0 +1,49 @@
+body{background:#f6f8fc;font-size:15px}
+header,aside,section{background:white}
+.wrap{width:min(1130px,94%)}
+main{display:grid;grid-template-columns:248px 1fr;gap:24px;align-items:start;padding:32px 0}
+aside,section{border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}
+section{padding:28px}
+h1{font-size:23px}h2{font-size:18px}
+button{font-weight:550;padding:8px 13px;border-radius:8px}
+button:disabled{opacity:.6;cursor:wait}
+#connect,#new,button:hover{background:var(--pale);color:var(--blue)}
+#publish,#login{background:var(--blue);color:white;padding:9px 18px}
+#state{margin-left:auto;margin-right:15px;font-size:13px;color:var(--dim)}
+aside h2{margin:26px 0 8px;font-size:13px;color:var(--dim)}
+aside button,#login{width:100%}
+aside div button{text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:450}
+aside div{font-size:14px;color:var(--dim)}
+fieldset{padding:0;border:0;margin:0;min-width:0}
+input,.editor{width:100%;border:1px solid #dbe2ef;border-radius:9px;background:white}
+input{margin:7px 0;padding:10px 12px}
+#title{font-size:26px;font-weight:bold;border:none;padding:12px 0}
+.meta{display:flex;gap:15px}
+label{flex:1;min-width:0;color:var(--dim);font-size:14px}
+label input{display:block;color:var(--fg);height:44px}
+.editor{margin-top:10px;overflow:hidden}
+.toolbar{display:flex;align-items:center;padding:6px;background:#f7f9fd;border-bottom:1px solid var(--line)}
+#toggle{margin-left:auto;color:var(--blue)}
+textarea{display:block;border:none;resize:vertical;width:100%;padding:18px;min-height:350px;font:16px/1.85 system-ui}
+textarea:focus{outline:none}
+.editor:focus-within{border-color:var(--blue)}
+[hidden]{display:none!important}
+article{padding:18px;margin:0;min-height:350px}
+.bottom,.hint,dialog p{font-size:13px;color:var(--dim);margin-top:10px}
+.bottom button{font-weight:400}
+#notice{padding:12px;background:#edf4ff;border-radius:8px;margin-top:12px;overflow-wrap:anywhere}
+dialog a,#notice a{color:var(--blue)}
+dialog p{font-size:15px;margin-bottom:12px}
+#error{color:#ad342e}
+@media(max-width:800px){
+main{display:flex;flex-direction:column;padding:16px 0}
+aside,section{width:100%;padding:15px}
+aside{order:2}
+button,#publish,#connect{padding:7px 9px;font-size:13px}
+.bar{font-size:13px;gap:10px}
+h1{font-size:18px}
+#title{font-size:21px}
+#state{font-size:11px;margin-right:6px}
+.meta{gap:8px}
+textarea{min-height:290px}
+}

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.github.com; img-src 'self' data: https:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>写文章 · p1od</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="admin.css">
+<script defer src="marked.js"></script>
+<script defer src="purify.js"></script>
+<script defer src="posts.js"></script>
+<script defer src="admin.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<a class="brand" href="index.html"><img src="logo.svg" width="35" height="35" alt="">p1od</a>
+<a href="index.html">查看博客 ↗</a>
+<button id="connect">连接 GitHub</button>
+</div></header>
+<main class="wrap">
+<aside>
+<button id="new">＋ 新建文章</button>
+<h2>本地草稿</h2><div id="drafts"></div>
+<h2 id="source">站点文章</h2><div id="published"></div>
+</aside>
+<section>
+<div class="tools"><h1>写文章</h1><span id="state" role="status"></span><button id="publish">发布文章 ↑</button></div>
+<div id="notice" role="alert" hidden></div>
+<fieldset>
+<input id="title" placeholder="输入文章标题" aria-label="文章标题" maxlength="120">
+<div class="meta"><label>分类<input id="tag" placeholder="随笔" maxlength="18"></label><label>日期<input type="date" id="date"></label></div>
+<input id="summary" placeholder="一句话摘要（留空自动提取）" aria-label="摘要" maxlength="200">
+<div class="editor">
+<div class="toolbar">
+<button id="heading" title="二级标题">H2</button><button id="bold" title="加粗">B</button><button id="code" title="代码块">&lt;/&gt;</button>
+<button id="upload">＋ 图片</button><input hidden type="file" id="image" multiple accept="image/png,image/jpeg,image/webp,image/gif">
+<button id="toggle" aria-pressed="false">预览</button>
+</div>
+<textarea id="body" aria-label="正文" placeholder="开始写作… 支持 Markdown，可粘贴或拖入图片。"></textarea>
+<article id="preview" hidden></article>
+</div>
+<div class="tools bottom"><span id="count"></span><button id="discard">丢弃本地草稿</button></div>
+</fieldset>
+<p class="hint">草稿和待上传图片保存在当前浏览器。点击发布后，文章和引用的图片会一起公开提交到 main。</p>
+</section>
+</main>
+<dialog>
+<div class="tools"><h2>连接 GitHub</h2><button id="close" aria-label="关闭">✕</button></div>
+<p>使用 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">GitHub 细粒度令牌 ↗</a>，只选择 p1od6.github.io 仓库，授予 Contents 读写权限。</p>
+<p>令牌仅在本页内存中使用，刷新后需重新连接。请勿把令牌发给他人。</p>
+<input type="password" id="token" placeholder="github_pat_…" autocomplete="off" aria-label="GitHub 令牌">
+<p id="error" role="alert"></p>
+<button id="login">连接仓库</button>
+</dialog>
+</body></html>
