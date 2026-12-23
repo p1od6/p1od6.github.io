@@ -8,11 +8,11 @@
 <title>写文章 · p1od</title>
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="admin.css">
+<link rel="stylesheet" href="admin.css?v=2">
 <script defer src="marked.js"></script>
 <script defer src="purify.js"></script>
 <script defer src="posts.js"></script>
-<script defer src="admin.js"></script>
+<script defer src="admin.js?v=2"></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -44,6 +44,7 @@
 </div>
 <div class="tools bottom"><span id="count"></span><button id="discard">丢弃本地草稿</button></div>
 </fieldset>
+<button id="removePost" hidden>删除已发布文章</button>
 <p class="hint">草稿和待上传图片保存在当前浏览器。点击发布后，文章和引用的图片会一起公开提交到 main。</p>
 </section>
 </main>

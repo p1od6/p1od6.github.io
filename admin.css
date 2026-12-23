@@ -35,6 +35,8 @@ article{padding:18px;margin:0;min-height:350px}
 dialog a,#notice a{color:var(--blue)}
 dialog p{font-size:15px;margin-bottom:12px}
 #error{color:#ad342e}
+#removePost{color:#a42625;border:1px solid #f0c5c5;margin:10px 0}
+#removePost:hover{background:#fff1f0}
 @media(max-width:800px){
 main{display:flex;flex-direction:column;padding:16px 0}
 aside,section{width:100%;padding:15px}

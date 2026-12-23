@@ -22,3 +22,7 @@
 - 「丢弃本地草稿」不会删除已发布文章。
 - posts.js 由管理页生成，必须保留 const posts = 后的严格 JSON 数组及结尾分号。请优先用后台维护。
 - index.html、app.js 和 style.css 控制前台。scene.js 绘制山景。admin.html、admin.js 和 admin.css 实现管理页。Markdown 使用 Marked 解析，DOMPurify 过滤 HTML，许可随源码提供。
+
+## 删除已发布文章
+
+连接 GitHub 后，从「仓库文章」选择要删除的文章。点击正文下方的红色「删除已发布文章」，核对标题和日期后确认。后台只从 posts.js 移除该文章，图片、Git 历史与本地草稿都会保留。等待 Pages 完成部署后，首页、搜索、归档和文章链接同步更新。如果版本冲突，先备份草稿再重新连接核对。

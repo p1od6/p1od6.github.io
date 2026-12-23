@@ -32,6 +32,7 @@ function lists(){
   $('#source').textContent=token?'仓库文章':'站点文章'
   $('#connect').textContent=token?'断开连接':'连接 GitHub'
   $('#publish').textContent=draft.base?'更新文章 ↑':'发布文章 ↑'
+  $('#removePost').hidden=!draft.base||!articles.some(p=>p.id===draft.id)
 }
 function storeDraft(item,remove=false){
   return new Promise((resolve,reject)=>{
@@ -199,7 +200,51 @@ async function snapshot(){
   if(!match)throw Error('远端文章格式已改变，已停止提交。')
   const list=JSON.parse(match[1])
   if(!Array.isArray(list)||list.some(p=>!p.id||!fields.every(key=>typeof p[key]==='string')))throw Error('远端文章数据不完整。')
+  if(new Set(list.map(p=>p.id)).size!==list.length)throw Error('文章编号重复，已停止提交。')
   return {head,list}
+}
+async function commitPosts(head,next,message,images=[]){
+  const tree=[{path:'posts.js',mode:'100644',type:'blob',content:'const posts = '+JSON.stringify(next,null,2)+';\n'}]
+  const parent=await api('/git/commits/'+head)
+  for(const [path,url] of images){
+    notify('正在上传图片 '+tree.length+' / '+images.length+'…')
+    const blob=await api('/git/blobs',{encoding:'base64',content:url.split(',')[1]})
+    tree.push({path,mode:'100644',type:'blob',sha:blob.sha})
+  }
+  notify('正在提交更改…')
+  const root=await api('/git/trees',{base_tree:parent.tree.sha,tree})
+  const commit=await api('/git/commits',{message,tree:root.sha,parents:[head]})
+  await api('/git/refs/heads/main',{sha:commit.sha,force:false},'PATCH')
+  articles=next
+}
+$('#removePost').onclick=async()=>{
+  if(busy||!draft.base)return
+  if(!token)return connect()
+  const target=draft.base
+  if(!confirm('确认从博客删除《'+target.title+'》？\n发布日期 '+target.date+' · '+target.tag+'\n\n删除将直接提交到 main，保留本地草稿、图片和 Git 历史。'))return
+  lock(true)
+  try{
+    if(!await save())return
+    notify('正在检查文章版本…')
+    const {head,list}=await snapshot()
+    const current=list.find(p=>p.id===target.id)
+    if(JSON.stringify(current)!==JSON.stringify(target)){
+      articles=list
+      lists()
+      return notify(current?'远端文章已有修改，已停止删除。请核对最新版本。':'仓库中已没有这篇文章，未提交更改。')
+    }
+    const next=list.filter(p=>p.id!==target.id)
+    await commitPosts(head,next,'删除文章 · '+target.title)
+    let warning=''
+    if(drafts.has(target.id)){
+      draft.base=null
+      try{await storeDraft(draft)}catch{warning='本地草稿状态未同步。'}
+    }
+    lock(false)
+    openDraft(fresh())
+    notify('《'+target.title+'》已从仓库文章列表删除，等待 GitHub Pages 更新。'+warning)
+  }catch(e){notify('未确认删除成功，请核对仓库。'+e.message)}
+  finally{lock(false);$('#notice').scrollIntoView({block:'nearest'})}
 }
 const dialog=$('dialog')
 function connect(){
@@ -210,7 +255,6 @@ function connect(){
 $('#connect').onclick=()=>{
   if(!token)return connect()
   token=''
-  articles=posts
   lists()
   notify('已断开连接。')
 }
@@ -250,19 +294,8 @@ $('#publish').onclick=async()=>{
       throw Error('这篇文章在仓库中已有变化，已停止发布。请备份草稿，然后丢弃本地草稿并重新打开仓库文章。')
     }
     const next=[post,...list.filter(p=>p.id!==post.id)].sort((a,b)=>b.date.localeCompare(a.date))
-    const tree=[{path:'posts.js',mode:'100644',type:'blob',content:'const posts = '+JSON.stringify(next,null,2)+';\n'}]
     const images=Object.entries(draft.images).filter(([path])=>post.body.includes(path))
-    const parent=await api('/git/commits/'+head)
-    for(const [path,url] of images){
-      notify('正在上传图片 '+tree.length+' / '+images.length+'…')
-      const blob=await api('/git/blobs',{encoding:'base64',content:url.split(',')[1]})
-      tree.push({path,mode:'100644',type:'blob',sha:blob.sha})
-    }
-    notify('正在提交文章…')
-    const root=await api('/git/trees',{base_tree:parent.tree.sha,tree})
-    const commit=await api('/git/commits',{message:(previous?'更新文章 · ':'发布文章 · ')+post.title,tree:root.sha,parents:[head]})
-    await api('/git/refs/heads/main',{sha:commit.sha,force:false},'PATCH')
-    articles=next
+    await commitPosts(head,next,(previous?'更新文章 · ':'发布文章 · ')+post.title,images)
     drafts.delete(post.id)
     dirty=false
     version++
