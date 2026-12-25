@@ -74,3 +74,8 @@ article h1{font-size:25px}
 .compact time{display:block;margin-bottom:6px}
 }
 @media(max-width:365px){.brand img{display:none}nav{gap:10px}#filters button{padding:4px 6px}}
+
+article table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;margin:1em 0}
+article th,article td{padding:6px 14px;min-width:6em;border:1px solid var(--line);text-align:left}
+article th,article :not(pre)>code{background:var(--pale)}
+article :not(pre)>code{padding:2px 5px;border-radius:4px}

@@ -114,6 +114,7 @@ const area=$('#body')
 function preview(show){
   const box=$('#preview')
   box.hidden=!show
+  toolbar.hidden=show
   area.hidden=show
   $('#toggle').textContent=show?'编辑':'预览'
   $('#toggle').setAttribute('aria-pressed',show)
@@ -134,17 +135,101 @@ function preview(show){
 }
 $('#toggle').onclick=()=>preview($('#preview').hidden)
 $('#title').addEventListener('input',()=>{if(area.hidden)preview(true)})
-function insert(before,placeholder='',after=''){
-  preview(false)
-  const {selectionStart:a,selectionEnd:b}=area
-  area.setRangeText(before+(area.value.slice(a,b)||placeholder)+after,a,b,'end')
-  area.focus()
-  changed()
+// Keep each formatting change in the textarea's native undo history.
+const toolbar=$('.toolbar')
+function replaceText(start,end,text,offset=text.length,length=0){
+  const top=area.scrollTop
+  area.focus({preventScroll:true})
+  area.setSelectionRange(start,end)
+  if(!document.execCommand?.('insertText',false,text)){
+    area.setRangeText(text,start,end,'end')
+    changed()
+  }
+  area.setSelectionRange(start+offset,start+offset+length)
+  area.scrollTop=top
 }
-$('#heading').onclick=()=>insert('\n## ','小标题','\n')
-$('#bold').onclick=()=>insert('**','加粗文字','**')
-$('#code').onclick=()=>insert('\n~~~\n','代码','\n~~~\n')
-$('#upload').onclick=()=>$('#image').click()
+function wrap(mark,placeholder){
+  const {value,selectionStart:a,selectionEnd:b}=area
+  const selected=value.slice(a,b)
+  const n=mark.length
+  if(a>=n&&value.slice(a-n,a)===mark&&value.slice(b,b+n)===mark&&selected)
+    return replaceText(a-n,b+n,selected,0,selected.length)
+  const text=selected||placeholder
+  replaceText(a,b,mark+text+mark,n,text.length)
+}
+function lines(kind,level){
+  const {value,selectionStart:a,selectionEnd:b}=area
+  const start=value.slice(0,a).lastIndexOf('\n')+1
+  const last=value.indexOf('\n',b>a&&value[b-1]==='\n'?b-1:b)
+  const end=last<0?value.length:last
+  const rows=value.slice(start,end).split('\n')
+  const markers={quote:'> ',bullet:'- ',task:'- [ ] ',heading:'#'.repeat(level)+(level?' ':'')}
+  const prefix=i=>kind==='numbered'?(i+1)+'. ':markers[kind]
+  const remove=kind!=='heading'&&rows.every((s,i)=>!s||s.startsWith(prefix(i)))
+  const blank=rows.length===1&&!rows[0]
+  let index=0
+  const result=rows.map(line=>{
+    if(!line&&!blank)return ''
+    const mark=prefix(index++)
+    if(remove&&!blank)return line.slice(mark.length)
+    const plain=kind==='heading'?line.replace(/^#{1,6} +/,''):
+      kind==='quote'?line:line.replace(/^(?:[-+*] (?:\[[ xX]\] )?|\d+\. )/,'')
+    return mark+(plain||(kind==='heading'&&level?'小标题':''))
+  }).join('\n')
+  if(blank&&!result)return
+  const skip=blank?prefix(0).length:0
+  replaceText(start,end,result,skip,result.length-skip)
+}
+function block(kind){
+  const {value,selectionStart:a,selectionEnd:b}=area
+  const selected=value.slice(a,b)
+  const before=a?'\n\n':''
+  let text,focus
+  if(kind==='code'){
+    const fence='~'.repeat(Math.max(3,...(selected.match(/~+/g)||[]).map(s=>s.length+1)))
+    focus=selected||'代码'
+    text=fence+'\n'+focus+'\n'+fence
+  }else if(kind==='table'){
+    focus='列名一'
+    text='| 列名一 | 列名二 |\n| --- | --- |\n| 内容一 | 内容二 |'
+  }else text='---'
+  const pos=kind==='code'?a:b
+  const content=(pos?'\n\n':'')+text+'\n\n'
+  replaceText(pos,b,content,focus?content.indexOf(focus,kind==='code'?before.length+text.indexOf('\n')+1:0):content.length,focus?.length||0)
+}
+function addLink(){
+  const {value,selectionStart:a,selectionEnd:b}=area
+  const selected=value.slice(a,b)
+  const isUrl=/^https?:\/\/\S+$/.test(selected)
+  const label=isUrl||!selected?'链接文字':selected
+  const url=isUrl?selected:'https://'
+  const text='['+label+']('+url+')'
+  replaceText(a,b,text,isUrl?1:label.length+3,isUrl?label.length:url.length)
+}
+const actions={
+  undo:()=>{area.focus();document.execCommand('undo')},
+  redo:()=>{area.focus();document.execCommand('redo')},
+  bold:()=>wrap('**','加粗文字'),italic:()=>wrap('*','斜体文字'),
+  strike:()=>wrap('~~','删除文字'),inlineCode:()=>wrap(String.fromCharCode(96),'代码'),
+  link:addLink,upload:()=>$('#image').click()
+}
+for(const key of ['quote','bullet','numbered','task'])actions[key]=()=>lines(key)
+for(const key of ['table','rule','code'])actions[key]=()=>block(key)
+for(const button of toolbar.querySelectorAll('button')){
+  button.setAttribute('aria-label',button.title)
+  button.onmousedown=e=>e.preventDefault()
+  button.onclick=actions[button.id]
+}
+$('#heading').onchange=e=>{
+  lines('heading',Number(e.target.value))
+  e.target.selectedIndex=0
+}
+area.onkeydown=e=>{
+  if(e.isComposing||e.altKey||e.shiftKey||!(e.ctrlKey||e.metaKey))return
+  const action={b:actions.bold,i:actions.italic,k:actions.link}[e.key.toLowerCase()]
+  if(action){e.preventDefault();action()}
+}
+
 $('#image').onchange=e=>{addImages([...e.target.files]);e.target.value=''}
 area.onpaste=e=>{if(e.clipboardData.files.length){e.preventDefault();addImages([...e.clipboardData.files])}}
 area.ondragover=e=>e.preventDefault()
@@ -167,7 +252,8 @@ async function addImages(files){
       await img.decode()
       const path='images/'+crypto.randomUUID()+'.'+ext
       draft.images[path]=data
-      insert('\n![图片]('+path+')\n')
+      area.setRangeText('\n![图片]('+path+')\n',area.selectionEnd,area.selectionEnd,'end')
+      changed()
     }
     notify('图片已插入，发布时上传。原图可能包含拍摄位置等信息。')
     await save()
