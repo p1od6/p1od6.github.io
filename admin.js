@@ -12,6 +12,7 @@ function notify(message=''){
 }
 function lock(value){
   busy = value
+  $('#visual').inert=value
   for(const el of document.querySelectorAll('main button,fieldset,#connect,#login,#token')) el.disabled=value
 }
 function listing(selector,items,select){
@@ -74,7 +75,7 @@ function openDraft(item){
   for(const key of fields)$('#'+key).value=item[key]||''
   $('#state').textContent=drafts.has(item.id)?'本地草稿':''
   notify()
-  preview(false)
+  setMode(true)
   lists()
   window.scrollTo(0,0)
 }
@@ -111,32 +112,108 @@ $('#discard').onclick=async()=>{
   finally{lock(false)}
 }
 const area=$('#body')
-function preview(show){
-  const box=$('#preview')
-  box.hidden=!show
-  toolbar.hidden=show
-  area.hidden=show
-  $('#toggle').textContent=show?'编辑':'预览'
-  $('#toggle').setAttribute('aria-pressed',show)
-  count()
-  if(!show)return
-  const fragment=DOMPurify.sanitize(marked.parse(area.value),{
-    RETURN_DOM_FRAGMENT:true,USE_PROFILES:{html:true},
-    FORBID_TAGS:['style','form'],FORBID_ATTR:['id','name','style','srcset']
-  })
-  for(const img of fragment.querySelectorAll('img')){
-    const path=img.getAttribute('src')
-    if(Object.hasOwn(draft.images,path))img.src=draft.images[path]
-    else if(/^images\/[\w.-]+$/.test(path)&&token)img.src='https://raw.githubusercontent.com/p1od6/p1od6.github.io/main/'+path
-  }
-  const title=document.createElement('h1')
-  title.textContent=$('#title').value
-  box.replaceChildren(title,fragment)
-}
-$('#toggle').onclick=()=>preview($('#preview').hidden)
-$('#title').addEventListener('input',()=>{if(area.hidden)preview(true)})
-// Keep each formatting change in the textarea's native undo history.
+let rich=null
 const toolbar=$('.toolbar')
+const marks={bold:'bold',italic:'italic',strike:'strike',inlineCode:'code',code:'codeBlock',
+  link:'link',quote:'blockquote',task:'taskList',bullet:'bulletList',numbered:'orderedList',table:'table'}
+function syncTools(){
+  for(const [id,mark] of Object.entries(marks)){
+    const btn=$('#'+id)
+    if(rich)btn.setAttribute('aria-pressed',rich.isActive(mark))
+    else btn.removeAttribute('aria-pressed')
+  }
+  $('#heading').value=rich?.getAttributes('heading').level||''
+}
+function richLink(){
+  const {from,to}=rich.state.selection
+  const selected=rich.state.doc.textBetween(from,to)
+  const current=rich.getAttributes('link').href
+  const value=prompt('输入链接地址，清空可取消链接',current||(/^https?:\/\//.test(selected)?selected:'https://'))
+  if(value===null)return
+  const url=value.trim()
+  const chain=rich.chain().focus().extendMarkRange('link')
+  if(!url)return chain.unsetLink().run()
+  try{
+    if(!['http:','https:','mailto:'].includes(new URL(url).protocol))throw Error()
+  }catch{return notify('请输入完整的 https://、http:// 或 mailto: 地址。')}
+  if(!selected&&!current)return chain.insertContent({type:'text',text:url,marks:[{type:'link',attrs:{href:url}}]}).run()
+  chain.setLink({href:url}).run()
+}
+const commands={undo:'undo',redo:'redo',bold:'toggleBold',italic:'toggleItalic',strike:'toggleStrike',
+  inlineCode:'toggleCode',code:'toggleCodeBlock',quote:'toggleBlockquote',bullet:'toggleBulletList',
+  numbered:'toggleOrderedList',task:'toggleTaskList',rule:'setHorizontalRule'}
+function format(id){
+  if(!rich||id==='upload')return actions[id]()
+  if(id==='link')return richLink()
+  const chain=rich.chain().focus()
+  if(id==='table')return chain.insertTable({rows:3,cols:2,withHeaderRow:true}).run()
+  chain[commands[id]]().run()
+}
+function setMode(visual){
+  rich?.destroy()
+  rich=null
+  $('#visual').replaceChildren()
+  if(visual){
+    try{
+      const {Editor,StarterKit,Image,TaskList,TaskItem,TableKit,Markdown}=BlogEditor
+      const Photo=Image.extend({
+        renderHTML({node}){
+          const {src,alt,title}=node.attrs
+          const local=Object.hasOwn(draft.images,src)?draft.images[src]:null
+          const url=token&&/^images\/[\w.-]+$/.test(src)?'https://raw.githubusercontent.com/p1od6/p1od6.github.io/main/'+src:src
+          return ['img',{src:local||url,alt,title}]
+        }
+      })
+      rich=new Editor({
+        element:$('#visual'),injectCSS:false,
+        extensions:[StarterKit.configure({underline:false,link:{openOnClick:false}}),
+          Photo.configure({inline:true}),TaskList,TaskItem.configure({nested:true}),TableKit,Markdown],
+        content:area.value,contentType:'markdown',
+        editorProps:{
+          attributes:{role:'textbox','aria-label':'正文','aria-multiline':'true',spellcheck:'false'},
+          handleKeyDown(view,e){
+            if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){richLink();return true}
+            return false
+          },
+          handlePaste(view,e){
+            const data=e.clipboardData
+            if(data.files.length){addImages([...data.files]);return true}
+            const text=data.getData('text/plain')
+            if(text&&!rich.isActive('codeBlock')&&!data.getData('text/html')&&/(^|\n)(#{1,6} |[-*>] |\d+\. |~~~|\|)|\*\*[^*]+\*\*/.test(text)){
+              return rich.commands.insertContent(text,{contentType:'markdown'})
+            }
+            return false
+          },
+          handleDrop(view,e){
+            if(!e.dataTransfer.files.length)return false
+            const pos=view.posAtCoords({left:e.clientX,top:e.clientY})
+            if(pos)rich.commands.setTextSelection(pos.pos)
+            addImages([...e.dataTransfer.files])
+            return true
+          }
+        },
+        onUpdate({editor}){
+          if(editor!==rich)return
+          area.value=editor.getMarkdown()
+          changed()
+        },
+        onTransaction:syncTools
+      })
+    }catch(err){
+      console.error(err)
+      notify('即时排版加载失败，已切换到 Markdown 源码，正文仍可编辑。')
+    }
+  }
+  area.hidden=!!rich
+  $('#visual').hidden=!rich
+  $('#mode').textContent=rich?'即时排版':'Markdown 源码'
+  $('#toggle').textContent=rich?'查看源码':'即时排版'
+  syncTools()
+  count()
+}
+$('#toggle').onclick=()=>setMode(!rich)
+
+// Keep each formatting change in the textarea's native undo history.
 function replaceText(start,end,text,offset=text.length,length=0){
   const top=area.scrollTop
   area.focus({preventScroll:true})
@@ -218,11 +295,18 @@ for(const key of ['table','rule','code'])actions[key]=()=>block(key)
 for(const button of toolbar.querySelectorAll('button')){
   button.setAttribute('aria-label',button.title)
   button.onmousedown=e=>e.preventDefault()
-  button.onclick=actions[button.id]
+  button.onclick=()=>format(button.id)
 }
 $('#heading').onchange=e=>{
-  lines('heading',Number(e.target.value))
-  e.target.selectedIndex=0
+  const level=Number(e.target.value)
+  if(rich){
+    const chain=rich.chain().focus()
+    if(level)chain.setHeading({level}).run()
+    else chain.setParagraph().run()
+  }else{
+    lines('heading',level)
+    e.target.selectedIndex=0
+  }
 }
 area.onkeydown=e=>{
   if(e.isComposing||e.altKey||e.shiftKey||!(e.ctrlKey||e.metaKey))return
@@ -252,8 +336,12 @@ async function addImages(files){
       await img.decode()
       const path='images/'+crypto.randomUUID()+'.'+ext
       draft.images[path]=data
+      if(rich){
+        rich.commands.setImage({src:path,alt:'图片'})
+      }else{
       area.setRangeText('\n![图片]('+path+')\n',area.selectionEnd,area.selectionEnd,'end')
       changed()
+      }
     }
     notify('图片已插入，发布时上传。原图可能包含拍摄位置等信息。')
     await save()
@@ -389,6 +477,7 @@ $('#publish').onclick=async()=>{
     try{await storeDraft(draft,true)}catch{warning='本地草稿未清理。'}
     draft={...post,base:post,images:{}}
     for(const key of fields)$('#'+key).value=post[key]
+    if(rich)setMode(true)
     lists()
     $('#state').textContent='已提交'
     notify('已提交到 main，等待 GitHub Pages 更新。'+warning)

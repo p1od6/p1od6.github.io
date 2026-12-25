@@ -65,9 +65,32 @@ textarea{min-height:290px}
 #bold b{color:inherit}
 #inlineCode,#code{font:600 14px monospace}
 #upload{font-size:13px}
-#preview input[type=checkbox]{width:auto;margin:0 4px}
+
 @media(max-width:800px){
 .toolbar{gap:4px;padding:5px}
 .cluster+.cluster{padding:0;border:0}
 .toolbar button{height:38px}
 }
+
+#visual{padding:0;margin:0;max-width:none;min-height:0}
+#visual .tiptap{outline:none;min-height:350px;padding:12px 18px 48px;max-height:65vh;overflow:auto;white-space:pre-wrap;word-break:break-word;font-size:16px;line-height:1.85;position:relative}
+#visual p{margin:.45em 0}
+#visual h1,#visual h2,#visual h3,#visual h4{line-height:1.4;margin:.9em 0 .45em}
+#visual h1{font-size:1.85em}
+#visual h2{font-size:1.5em}
+#visual h3{font-size:1.25em}
+#visual .tiptap>p:only-child:has(>br:only-child):before{content:"开始写作… 输入 ## 加空格可创建二级标题";float:left;height:0;color:#77859b;pointer-events:none}
+#visual blockquote{border-left:3px solid var(--blue)}
+#visual img{max-height:420px;height:auto;vertical-align:middle}
+#visual .ProseMirror-selectednode{outline:2px solid var(--blue)}
+#visual ul[data-type=taskList]{list-style:none;padding-left:6px}
+#visual li[data-type=taskItem],#visual ul[data-type=taskList]>li{display:flex;gap:10px;align-items:baseline}
+#visual li>div{flex:1;min-width:0}
+#visual input[type=checkbox]{width:auto;cursor:pointer}
+#visual table{white-space:normal}
+#visual .selectedCell{background:var(--pale)}
+#visual hr{border:0;border-top:1px solid #b8c5d8}
+.toolbar button[aria-pressed=true]{background:#deebff;color:#164dcb}
+textarea{font:15px/1.8 Consolas,monospace}
+@media(max-width:800px){#visual .tiptap{min-height:290px;padding:10px 12px 32px}}
+#visual img.ProseMirror-separator{display:inline!important;border:0!important;margin:0!important}

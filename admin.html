@@ -8,11 +8,12 @@
 <title>写文章 · p1od</title>
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="admin.css?v=3">
+<link rel="stylesheet" href="admin.css?v=4">
 <script defer src="marked.js"></script>
 <script defer src="purify.js"></script>
 <script defer src="posts.js"></script>
-<script defer src="admin.js?v=3"></script>
+<script defer src="tiptap.js"></script>
+<script defer src="admin.js?v=4"></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -35,7 +36,7 @@
 <input id="summary" placeholder="一句话摘要（留空自动提取）" aria-label="摘要" maxlength="200">
 <div class="editor">
 <div class="editbar">
-<div class="editmode"><span>Markdown</span><button id="toggle" aria-pressed="false">预览</button></div>
+<div class="editmode"><span id="mode">即时排版</span><button id="toggle">查看源码</button></div>
 <div class="toolbar" role="group" aria-label="Editing Toolbar · 编辑工具栏">
 <div class="cluster">
 <button id="undo" title="撤销 (Ctrl+Z)">↶</button><button id="redo" title="重做 (Ctrl+Y)">↷</button>
@@ -69,7 +70,7 @@
 </div>
 </div>
 <textarea id="body" aria-label="正文" placeholder="开始写作… 支持 Markdown，可粘贴或拖入图片。"></textarea>
-<article id="preview" hidden></article>
+<article id="visual" hidden></article>
 </div>
 <div class="tools bottom"><span id="count"></span><button id="discard">丢弃本地草稿</button></div>
 </fieldset>

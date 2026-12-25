@@ -5,7 +5,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,"Mic
 .wrap{width:min(960px,90%);margin:auto}
 a,button{color:inherit;text-decoration:none;cursor:pointer}
 button,input{font:inherit;background:none;border:none;color:inherit}
-a:hover,button:hover,.active,b,em,strong,article a{color:var(--blue)}
+a:hover,button:hover,.active,b,.hero em,.hero strong,article a{color:var(--blue)}
 header{border-bottom:1px solid var(--line)}
 .bar,.brand,nav,.tools,footer,.row,form,#filters,.compact{display:flex;align-items:center}
 .bar{height:76px;gap:14px}
@@ -18,10 +18,10 @@ svg{width:21px;height:21px;display:block;stroke:currentColor;stroke-width:1.9;st
 .hero{margin:36px auto 42px;border-radius:20px;position:relative;isolation:isolate;overflow:hidden;aspect-ratio:10/3;display:flex;align-items:center}
 canvas{position:absolute;width:100%;height:100%;z-index:-1;image-rendering:pixelated}
 .hero div{padding-left:6%}
-strong{font:bold 13px monospace;letter-spacing:2px}
+.hero strong{font:bold 13px monospace;letter-spacing:2px}
 h1,h2,h3,p{margin:0}
 .hero h1{font-size:clamp(32px,4.6vw,54px);letter-spacing:-2px;line-height:1.55;margin:3px 0 6px}
-em{font-style:normal}
+.hero em{font-style:normal}
 p,footer,time,small,#filters{color:var(--dim)}
 .tools,footer,.row{justify-content:space-between}
 .tools{padding-bottom:14px}
@@ -62,7 +62,7 @@ canvas{bottom:0;right:0;width:560px;height:168px}
 .hero div{padding:25px 0 0 7%}
 .hero p,.row p{font-size:14px}
 .hero h1{font-size:34px}
-strong{font-size:11px}
+.hero strong{font-size:11px}
 h2,h3{font-size:18px}
 #filters{gap:0;font-size:13px}
 #filters button{padding:4px 9px}
